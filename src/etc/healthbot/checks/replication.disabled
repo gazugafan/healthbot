@@ -4,6 +4,9 @@
 
 #checks that there is a MySQL or MariaDB replica running well
 
+#the number of consecutive times this check must have a problem before actually being considered a real problem
+check_consecutive_threshold=1
+
 #which MySQL user to login with. Leave blank to not specify a user.
 user="root"
 
@@ -37,11 +40,11 @@ if [ $? -eq 0 ]; then
 		sql_running=`echo "$results" | grep Slave_SQL_Running: | awk '{ print $2 }'`
 		last_error=`echo "$results" | grep Last_Error: | tr -s " " | cut -d ' ' -f 3-`
 		seconds_behind=`echo "$results" | grep Seconds_Behind_Master: | awk '{ print $2 }'`
-		
+
 		[ "$io_running" != "Yes" ] && health_problems+=("Replication IO is not running")
 		[ "$sql_running" != "Yes" ] && health_problems+=("Replication SQL is not running")
 		[ ! -z "$last_error" ] && health_problems+=("Replication has run into the following error: $last_error")
-		
+
 		if [ -z $seconds_behind ]; then
 			health_problems+=("Replication is not functioning")
 		elif [ $seconds_behind = "NULL" ]; then

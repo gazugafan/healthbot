@@ -4,6 +4,9 @@
 
 #checks that too much memory isn't being used
 
+#the number of consecutive times this check must have a problem before actually being considered a real problem
+check_consecutive_threshold=1
+
 #minimum percent of system memory that should be available
 threshold=99
 

@@ -22,7 +22,7 @@ Default configuration files will be created at `/etc/healthbot`. Only files endi
 
 Importantly, the HealthBot configuration files are just regular bash scripts. You can put any commands you'd like in them, and they'll be run like normal if HealthBot decides to load the file. In fact, each configuration file actually contains the code to perform its own task. This keeps things organized and makes it super easy to add your own health checks and alerts.
 
-The main configuration file is `/etc/healthbot/general.enabled`, but really the only thing in there is a little documentation and a single option for alert throttling. You might want to throttle alerts after you're done testing to make sure you don't end up spamming yourself whenever a health problem occurs.
+The main configuration file is `/etc/healthbot/general.enabled`, which contains a little documentation along with a couple options. You might want to set `throttle_alerts` here after you're done testing to make sure you don't end up spamming yourself whenever a health problem occurs. And you might want to set `global_consecutive_threshold` here to avoid alerts for any intermittent problems.
 
 ## Health Checks
 In `/etc/healthbot/checks` you'll find all of the health checks that HealthBot will perform every time it runs. Again, only ones ending with `.enabled` will be included. Anything else is disabled. The available health checks out-of-the-box are...
@@ -44,6 +44,8 @@ In `/etc/healthbot/checks` you'll find all of the health checks that HealthBot w
 
 Just change the extensions on these configuration files to `.enabled` or `.disabled` to turn on the ones you want. Edit each file to tweak their configuration options. If you look below the configuration options in each file, you'll see the actual code that runs to perform the check. They're all REALLY simple. Feel free to hack at them. Or better yet, copy and paste one to start creating your own!
 
+Every check also contains its own `check_consecutive_threshold` variable, so you can set the number consecutive times a particular check must have a problem before actually being considered a real problem.
+
 ## Alerts
 In `/etc/healthbot/alerts` you'll find all of the alerts that HealthBot will send whenever the health checks find any problems. Again, only ones ending with `.enabled` are enabled. Anything else is disabled. There are 3 included out-of-the-box...
 * **stdout:** just echos out the problems to the commandline. Mostly useful for testing, or maybe for piping to something else
@@ -53,8 +55,9 @@ In `/etc/healthbot/alerts` you'll find all of the alerts that HealthBot will sen
 ## How it works
 The main HealthBot script is run via an hourly cronjob (you might consider increasing the frequency after everything is configured). Everytime it runs, it...
 1) Loads the enabled general configuration file(s) at `/etc/healthbot` (probably just that one `general.enabled` file).
-2) Runs the enabled health checks in `/etc/healthbot/checks`
-3) If any problems are found, and alert throttling isn't an issue, it runs all the enabled alerts in `/etc/healthbot/alerts`
+2) Runs the enabled health checks in `/etc/healthbot/checks` and increments the related consecutive problem counter for any check that finds a problem
+3) If any check exceeds its consecutive problem threshold, the general consecutive problem counter is incremented
+4) If the general consecutive problem threshold is reached, and alert throttling isn't an issue, all the enabled alerts in `/etc/healthbot/alerts` are run
 
 ## Testing
 Just run `healthbot` to run HealthBot once and test your configuration immediately. By default, stdout alerts are enabled, which will echo out any problems back to the command-line for you to see. If you don't see anything, it's possible that all of the default health checks are passing. By default, HealthBot checks to make sure nginx, php-fpm, and mysqld are running in the processes check, and that you're not running lower than 80% capacity on storage/swap/inode space in the storage, swap, and inode checks. Tweak some of those thresholds or add some dummy processes to see health problems in action!
@@ -65,7 +68,7 @@ It's so easy! Just copy one of the checks or alerts and use it as a base to crea
 If your check finds a problem, it should add it to the `health_problems` array. Your alert will probably want to reference the `health_problems` array to generate some sort of message about the problems that are occurring.
 
 ## Uninstalling
-Just delete `/usr/bin/healthbot`, `/etc/healthbot`, and `/etc/cron.d/healthbot`. There might also be an empty file at `/tmp/healthbot_stamp`, which you can delete.
+Just delete `/usr/bin/healthbot`, `/etc/healthbot`, `/etc/cron.d/healthbot`, and `/tmp/healthbot_state`.
 
 ## Credits
 Inspired by [stephenlang/system-health-check](https://github.com/stephenlang/system-health-check) and [nozel-org/serverbot](https://github.com/nozel-org/serverbot). Thanks!!

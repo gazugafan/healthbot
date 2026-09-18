@@ -4,6 +4,9 @@
 
 #checks to make sure important systemd services are running
 
+#the number of consecutive times this check must have a problem before actually being considered a real problem
+check_consecutive_threshold=1
+
 #which systemd services to look for
 service_names=( nginx )
 

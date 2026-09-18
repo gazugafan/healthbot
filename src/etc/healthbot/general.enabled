@@ -17,3 +17,7 @@
 #12345: if set to a number, alerts will not be sent within this many seconds of each other.
 #no: send alerts every single time there are any problems.
 throttle_alerts=no
+
+#the number of consecutive runs that must have at least one problem before an alert is sent. this is useful if you want to avoid alerts for intermittent problems.
+#note that each check can also set its own consecutive threshold by setting a check_consecutive_threshold variable.
+global_consecutive_threshold=1

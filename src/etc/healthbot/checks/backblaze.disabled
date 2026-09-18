@@ -6,6 +6,9 @@
 #recursively looks in sub-directories as well
 #requires the 'b2' command line tool to be installed and configured for the root user
 
+#the number of consecutive times this check must have a problem before actually being considered a real problem
+check_consecutive_threshold=1
+
 #the backblaze path where backup files are stored
 directory="b2://bucketname/folder"
 

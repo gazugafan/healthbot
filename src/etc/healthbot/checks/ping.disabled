@@ -6,6 +6,9 @@
 #to ping a server, enter an IP or hostname
 #to test a port, enter <ipOrHostname>/<port>
 
+#the number of consecutive times this check must have a problem before actually being considered a real problem
+check_consecutive_threshold=1
+
 #which servers to ping
 servers=( 123.456.789.012 987.654.321.098/3306 google.com google.com/80 )
 
@@ -21,11 +24,11 @@ timeout=3
 #############################
 
 for i in ${servers[@]}; do
-	case "$i" in 
+	case "$i" in
 		*/*) result=`timeout $timeout bash -c "</dev/tcp/$i"` ;;
 		*) result=`ping -c 1 -W $timeout $i >/dev/null 2>&1` ;;
 	esac
-	
+
 	if [ $? -ne 0 ]; then
 		health_problems+=("$i is not responding to a ping")
 	fi

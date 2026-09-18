@@ -4,6 +4,9 @@
 
 #checks to make sure important docker containers are running
 
+#the number of consecutive times this check must have a problem before actually being considered a real problem
+check_consecutive_threshold=1
+
 #which containers to look for
 container_names=( container_1 container_2 )
 

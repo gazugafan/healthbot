@@ -15,6 +15,7 @@ sudo wget -q https://raw.githubusercontent.com/gazugafan/healthbot/master/instal
 If you'd rather install manually, here's what the install script does...
 * Puts `src/healthbot.sh` at `/usr/bin/healthbot` with 755 permissions
 * Puts everything in `src/etc/healthbot` at `/etc/healthbot` with 755 permissions (files here can be run as bash scripts with full root permissions, so be sure to restrict write permissions)
+* Creates `/var/lib/healthbot` (owned by root, mode 700) to store consecutive problem counts and the alert throttle stamp
 * Creates a cronjob file at `/etc/cron.d` that runs `/usr/bin/healthbot` every hour as root
 
 ## Configuration
@@ -68,7 +69,7 @@ It's so easy! Just copy one of the checks or alerts and use it as a base to crea
 If your check finds a problem, it should add it to the `health_problems` array. Your alert will probably want to reference the `health_problems` array to generate some sort of message about the problems that are occurring.
 
 ## Uninstalling
-Just delete `/usr/bin/healthbot`, `/etc/healthbot`, `/etc/cron.d/healthbot`, and `/tmp/healthbot_state`.
+Just delete `/usr/bin/healthbot`, `/etc/healthbot`, `/etc/cron.d/healthbot`, and `/var/lib/healthbot`. Older versions kept their state in `/tmp/healthbot_state` instead, which you can also delete.
 
 ## Credits
 Inspired by [stephenlang/system-health-check](https://github.com/stephenlang/system-health-check) and [nozel-org/serverbot](https://github.com/nozel-org/serverbot). Thanks!!

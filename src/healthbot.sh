@@ -18,7 +18,8 @@
 configuration_path=/etc/healthbot
 
 #path where HealthBot will store a few state files to track alert throttling and consecutive problem counts. there should be no reason to change this.
-state_dir=/tmp/healthbot_state
+#this must be a folder only root can write to (never somewhere like /tmp). HealthBot refuses to run if anyone else could write to it.
+state_dir=/var/lib/healthbot
 
 
 
@@ -38,7 +39,23 @@ state_dir=/tmp/healthbot_state
 # HACKERS MAY PROCEED BELOW #
 #############################
 
-mkdir -p "$state_dir"
+#create the state folder so only root can use it, and refuse to run if anyone else could have tampered with it
+umask 077
+if [ ! -e "$state_dir" ]; then
+    mkdir -m 700 "$state_dir" || exit 1
+fi
+if [ -L "$state_dir" ] || [ ! -d "$state_dir" ] || [ "$(stat -c %u "$state_dir")" != "0" ] || [ $(( 0$(stat -c %a "$state_dir") & 022 )) -ne 0 ]; then
+    echo "HealthBot: $state_dir must be a folder owned by root that only root can write to" >&2
+    exit 1
+fi
+
+#reads a counter file, treating anything that isn't a plain number as 0
+read_count () {
+    local count
+    count=$(cat "$1" 2>/dev/null)
+    [[ "$count" =~ ^[0-9]{1,9}$ ]] || count=0
+    echo "$count"
+}
 
 #default general settings (can be overridden in general.enabled)
 throttle_alerts=no
@@ -71,12 +88,8 @@ for f in $configuration_path/checks/*.enabled; do
 
     if [ "$post_count" -gt "$pre_count" ]; then
         #the check found a problem. increment its consecutive counter...
-        if [ -f "$check_count_file" ]; then
-            check_count=$(cat "$check_count_file")
-        else
-            check_count=0
-        fi
-        check_count=$((check_count + 1))
+        check_count=$(read_count "$check_count_file")
+        check_count=$((10#$check_count + 1))
         echo "$check_count" > "$check_count_file"
 
         #if the check hasn't failed consecutively enough times, remove the newly added problems from the array for this run...
@@ -101,12 +114,8 @@ global_count_file="$state_dir/global.count"
 if [ "$problems_count" -gt 0 ]; then
 
     #increment global consecutive problems counter
-    if [ -f "$global_count_file" ]; then
-        global_count=$(cat "$global_count_file")
-    else
-        global_count=0
-    fi
-    global_count=$((global_count + 1))
+    global_count=$(read_count "$global_count_file")
+    global_count=$((10#$global_count + 1))
     echo "$global_count" > "$global_count_file"
 
     #only evaluate alerts if the global consecutive threshold is met

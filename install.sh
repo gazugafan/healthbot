@@ -61,6 +61,13 @@ function healthbot_install {
 	chmod -R 755 /etc/healthbot
 	rm -Rf healthbot
 
+    #create state folder (root only)
+    echo "[+] Creating state folder at /var/lib/healthbot..."
+	mkdir -p -m 700 /var/lib/healthbot && chown root:root /var/lib/healthbot && chmod 700 /var/lib/healthbot
+	if [ ! $? -eq 0 ] || [ ! -d /var/lib/healthbot ]; then
+		problem "Could not create state folder."
+	fi
+
     #create cronjob
     echo "[+] Creating hourly cronjob at /etc/cron.d/healthbot..."
 	echo -e "#Runs HealthBot to check for server problems and send alerts\n0 * * * * root /usr/bin/healthbot" > /etc/cron.d/healthbot
